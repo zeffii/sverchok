@@ -1,9 +1,13 @@
-@font-face { font-family: Jost; src: url(fonts/jost-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2122; }
-@font-face { font-family: Jost; src: url(fonts/jost-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1EFF; }
-@font-face { font-family: Jost; src: url(fonts/jost-cyrillic-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0400-045F, U+0490-0491; }
+/* Source Sans 3 for the copy, Jost for the interface: menu, buttons and nodes. */
+@font-face { font-family: Jost; src: url(fonts/jost-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url(fonts/source-sans-3-latin-wght-normal.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2122; }
+@font-face { font-family: "Source Sans 3"; src: url(fonts/source-sans-3-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1EFF; }
+@font-face { font-family: "Source Sans 3"; src: url(fonts/source-sans-3-cyrillic-wght-normal.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0400-045F, U+0490-0491; }
 
 /* Colour is kept for what it means in Sverchok: number, vertex and matrix sockets. */
 :root {
+  --copy: "Source Sans 3", "Source Sans Pro", sans-serif;
+  --interface: Jost, "Century Gothic", sans-serif;
   --number: #99ff99;
   --vertices: #e69933;
   --matrix: #33cccc;
@@ -20,7 +24,7 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 300 18px/1.5 Jost, "Century Gothic", sans-serif; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 300 19px/1.45 var(--copy); }
 h1, h2, h3, p, ul, ol, dl, dd, pre { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1, h2 { font-weight: 300; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
@@ -34,6 +38,9 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; }
 code { font-size: 0.88em; }
 .lead { max-width: 36em; margin-top: 10px; }
 .after { max-width: 40em; margin-top: 40px; }
+
+.top nav, .button, .demo-button, .node { font-family: var(--interface); }
+.top nav, .button { font-size: 18px; }
 
 .skip { position: absolute; left: -999px; z-index: 10; padding: 10px 16px; background: var(--ink); color: var(--paper); }
 .skip:focus { left: 8px; top: 8px; }
@@ -142,7 +149,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .script-text { grid-column: 1 / -1; max-width: 38em; }
 }
 @media (max-width: 720px) {
-  .top nav { gap: 4px 18px; font-size: 17px; }
+  .top nav { gap: 4px 17px; font-size: 17px; }
   .viewport { height: 320px; }
   .carries ul, .script, .install, .people-columns { grid-template-columns: minmax(0, 1fr); }
   .install .after { grid-column: 1; }
@@ -157,7 +164,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 
 /* Slider demonstrations */
 .field.active { box-shadow: 0 0 0 2px var(--ink); }
-.demo-button { padding: 6px 14px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 99px; font-size: 15px; font-weight: 300; line-height: 1.2; font-family: inherit; cursor: pointer; }
+.demo-button { padding: 6px 14px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 99px; font-size: 15px; font-weight: 300; line-height: 1.2; cursor: pointer; }
 .demo-button:hover { background: var(--ink); color: var(--paper); }
 .stage .demo-button { position: absolute; top: 16px; right: 20px; z-index: 1; }
 .script-demo .demo-button { display: block; margin: 18px auto 0; }
