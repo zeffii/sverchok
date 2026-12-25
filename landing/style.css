@@ -14,24 +14,24 @@
   --fill-colour: #cdd3d2;
   --rule: #c4c8c8;
   --gutter: clamp(20px, 4.5vw, 72px);
-  --gap: clamp(64px, 7vw, 104px);
+  --gap: clamp(56px, 6vw, 88px);
 }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 400 19px/1.5 Jost, "Century Gothic", sans-serif; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 18px/1.5 Jost, "Century Gothic", sans-serif; }
 h1, h2, h3, p, ul, ol, dl, dd, pre { margin: 0; padding: 0; }
 ul { list-style: none; }
-h1, h2 { font-weight: 300; line-height: 1.06; letter-spacing: -0.02em; text-wrap: balance; }
-h1 { font-size: clamp(38px, 4.6vw, 68px); max-width: 13em; }
-h2 { font-size: clamp(30px, 3.1vw, 44px); }
-h3 { font-size: 25px; font-weight: 500; line-height: 1.2; }
+h1, h2 { font-weight: 400; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: clamp(30px, 2.9vw, 40px); max-width: 13em; }
+h2 { font-size: 28px; }
+h3 { font-size: 20px; font-weight: 500; line-height: 1.2; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 a:hover { text-decoration-thickness: 3px; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; }
 code { font-size: 0.88em; }
-.lead { max-width: 36em; margin-top: 18px; font-size: 21px; }
+.lead { max-width: 36em; margin-top: 10px; }
 .after { max-width: 40em; margin-top: 40px; }
 
 .skip { position: absolute; left: -999px; z-index: 10; padding: 10px 16px; background: var(--ink); color: var(--paper); }
@@ -107,7 +107,7 @@ code { font-size: 0.88em; }
 .kinds li p { margin-top: 6px; }
 
 .script { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 0.95fr); gap: 40px clamp(28px, 4vw, 64px); align-items: center; }
-.script-text p { margin-top: 18px; }
+.script-text p { margin-top: 12px; }
 .code { padding: 4px 0 4px 24px; border-left: 1px solid var(--rule); font-size: 14.5px; line-height: 1.55; overflow-x: auto; }
 .script-demo svg { display: block; width: 100%; max-width: 320px; margin: 0 auto 20px; }
 .script-demo .node { width: 210px; margin: 0 auto; }
@@ -120,8 +120,8 @@ code { font-size: 0.88em; }
 .examples dd { color: var(--quiet); }
 
 .install { display: grid; grid-template-columns: 1fr 1.25fr; gap: 0 56px; }
-.install h2 + p { margin-top: 18px; }
-.install ol { padding-left: 1.3em; font-size: 21px; }
+.install h2 + p { margin-top: 10px; }
+.install ol { padding-left: 1.3em; }
 .install li { padding: 0 0 16px 10px; }
 .install li::marker { font-weight: 500; }
 .install .after { grid-column: 2; margin-top: 12px; }
@@ -141,7 +141,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .script-text { grid-column: 1 / -1; max-width: 38em; }
 }
 @media (max-width: 720px) {
-  body { font-size: 18px; }
   .top nav { gap: 4px 18px; font-size: 17px; }
   .viewport { height: 320px; }
   .carries ul, .script, .install, .people-columns { grid-template-columns: minmax(0, 1fr); }
