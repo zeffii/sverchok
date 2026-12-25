@@ -14,7 +14,7 @@ const FACE_FRAGMENT = `
   uniform vec3 light;
   void main() {
     float lit = dot(normalize(vNormal), light) * 0.5 + 0.5;
-    vec3 outside = mix(vec3(0.62, 0.66, 0.66), vec3(1.0), smoothstep(0.25, 0.85, lit));
+    vec3 outside = mix(vec3(0.66, 0.71, 0.70), vec3(0.97, 0.98, 0.98), smoothstep(0.25, 0.85, lit));
     vec3 inside = mix(vec3(0.90, 0.60, 0.20), vec3(0.74, 0.42, 0.10), lit);
     gl_FragColor = vec4(gl_FrontFacing ? outside : inside, 1.0);
   }`;
@@ -25,7 +25,7 @@ const EDGE_VERTEX = `
   void main() { gl_Position = camera * vec4(position, 1.0); gl_Position.z -= 0.0006 * gl_Position.w; }`;
 const EDGE_FRAGMENT = `
   precision mediump float;
-  void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); }`;
+  void main() { gl_FragColor = vec4(0.17, 0.20, 0.20, 1.0); }`;
 
 export class Viewport {
   constructor(canvas, { getFrame }) {
