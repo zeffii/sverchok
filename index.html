@@ -45,36 +45,31 @@
         </div>
       </div>
     </section>
-    <p class="stage-note">This tree is live. Drag a number, move a node, or turn the towers. Set <b>A Number</b> to 5 and five towers appear, because the Cylinder makes one for every twist it receives.</p>
+    <p class="stage-note">This tree is live. Set <b>A Number</b> to 5 and five towers appear, because the Cylinder makes one for every twist it receives.</p>
 
     <section class="carries">
       <h2>Everything on a wire is a list</h2>
-      <p class="lead">Socket colour tells you what kind. The three you will meet first are also the three in the logo.</p>
-
-      <div class="bands">
-        <div class="band number">
-          <div><h3>Numbers</h3>
-          <p>Sizes, counts, angles, and the indices that join vertices into edges and polygons. Send three values where there was one and the node does its work three times.</p></div>
+      <p class="lead">The socket colour tells you what kind. Send three values where there was one, and the node does its work three times.</p>
+      <ul>
+        <li>
+          <h3><span class="socket number"></span>Numbers</h3>
+          <p>Sizes, counts, angles, and the indices that join vertices into edges and polygons.</p>
           <pre>[[0, 60, 120]]</pre>
-        </div>
-        <div class="band vertices">
-          <svg class="logo-curve" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M0,9 C40,9 60,1 100,1 V10 H0Z"/><path class="stroke" d="M0,9 C40,9 60,1 100,1"/></svg>
-          <div><h3>Vertices</h3>
-          <p>Plain coordinates, grouped by object. You can read them, sort them, measure them, or push them through a formula.</p></div>
-          <pre>[[(0, 0, 0),
-  (1, 0, 0),
-  (1, 1, 0)]]</pre>
-        </div>
-        <div class="band matrix">
-          <svg class="logo-curve" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M0,1 C40,1 60,9 100,9 V10 H0Z"/><path class="stroke" d="M0,1 C40,1 60,9 100,9"/></svg>
-          <div><h3>Matrices</h3>
-          <p>Location, rotation and scale in one value. Use a list of them to place copies, orient panels on a facade, or animate a part.</p></div>
+        </li>
+        <li>
+          <h3><span class="socket vertices"></span>Vertices</h3>
+          <p>Plain coordinates, grouped by object. Sort them, measure them, or push them through a formula.</p>
+          <pre>[[(0, 0, 0), (1, 0, 0), (1, 1, 0)]]</pre>
+        </li>
+        <li>
+          <h3><span class="socket matrix"></span>Matrices</h3>
+          <p>Location, rotation and scale in one value, for placing copies or orienting panels.</p>
           <pre>[Matrix(((1, 0, 0, 2.4),
          (0, 1, 0, 0),
          (0, 0, 1, 0),
          (0, 0, 0, 1)))]</pre>
-        </div>
-      </div>
+        </li>
+      </ul>
     </section>
 
     <section class="kinds">

@@ -7,14 +7,14 @@ const FACE_VERTEX = `
   varying vec3 vNormal;
   void main() { vNormal = normal; gl_Position = camera * vec4(position, 1.0); }`;
 
-// Outside faces run from white to the logo's green, inside faces are its orange.
+// Outside faces run from white to grey, inside faces are the vertex socket's orange.
 const FACE_FRAGMENT = `
   precision mediump float;
   varying vec3 vNormal;
   uniform vec3 light;
   void main() {
     float lit = dot(normalize(vNormal), light) * 0.5 + 0.5;
-    vec3 outside = mix(vec3(0.42, 0.86, 0.50), vec3(1.0), smoothstep(0.25, 0.85, lit));
+    vec3 outside = mix(vec3(0.62, 0.66, 0.66), vec3(1.0), smoothstep(0.25, 0.85, lit));
     vec3 inside = mix(vec3(0.90, 0.60, 0.20), vec3(0.74, 0.42, 0.10), lit);
     gl_FragColor = vec4(gl_FrontFacing ? outside : inside, 1.0);
   }`;
