@@ -32,7 +32,9 @@ export class Viewport {
     this.canvas = canvas;
     this.getFrame = getFrame;      // returns the CSS-pixel box the scene should sit in
     this.orbit = { yaw: -0.5, pitch: 0.3 };
-    this.bounds = { width: 1, height: 1 };
+    this.bounds = null;            // size of the scene
+    this.framed = null;            // size the camera currently fits, eases towards bounds
+    this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.gl = canvas.getContext('webgl', { antialias: true, alpha: true });
     if (!this.gl) return;
 
@@ -80,6 +82,7 @@ export class Viewport {
     }
 
     this.bounds = { reach, height };
+    if (!this.framed || this.calm) this.framed = { ...this.bounds };
     this.upload(this.buffers.position, positions);
     this.upload(this.buffers.normal, normals);
     this.upload(this.buffers.edge, edges);
@@ -98,11 +101,26 @@ export class Viewport {
     this.pending = requestAnimationFrame(() => { this.pending = 0; this.draw(); });
   }
 
+  // Moves the framing a little closer to the scene's size; true while still moving.
+  easeFraming() {
+    let moving = false;
+    for (const key of ['reach', 'height']) {
+      const gap = this.bounds[key] - this.framed[key];
+      if (Math.abs(gap) > 0.004) {
+        this.framed[key] += gap * 0.14;
+        moving = true;
+      } else {
+        this.framed[key] = this.bounds[key];
+      }
+    }
+    return moving;
+  }
+
   // Orthographic camera that fits the scene into the frame box.
   cameraMatrix(width, height) {
     const frame = this.getFrame(width, height);
     const { yaw, pitch } = this.orbit;
-    const { reach, height: tall } = this.bounds;
+    const { reach, height: tall } = this.framed;
     const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
 
     const sceneHeight = tall * cp + 2 * reach * Math.abs(sp);
@@ -126,9 +144,13 @@ export class Viewport {
     const { gl, canvas } = this;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const width = canvas.clientWidth, height = canvas.clientHeight;
-    if (!width || !height) return;
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
+    if (!width || !height || !this.bounds) return;
+    if (this.easeFraming()) this.requestDraw();
+    const [pixelWidth, pixelHeight] = [Math.round(width * ratio), Math.round(height * ratio)];
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

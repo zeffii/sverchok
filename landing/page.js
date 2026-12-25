@@ -2,6 +2,7 @@
 import { NodeTree } from './nodetree.js';
 import { Viewport } from './viewport.js';
 import { startScriptDemo } from './scriptdemo.js';
+import { SliderDemo } from './sliderdemo.js';
 
 const stage = document.querySelector('.stage');
 const treePanel = document.querySelector('.tree');
@@ -19,23 +20,51 @@ if (!viewport.supported) document.querySelector('.no-webgl').hidden = false;
 
 const tree = new NodeTree(treePanel, { onResult: objects => viewport.setObjects(objects) });
 
-// Once, on load: turn one number and let the towers follow.
-function playOpening() {
-  const [from, to, duration] = [0, 120, 1400];
-  const begin = performance.now();
-  let interrupted = false;
-  treePanel.addEventListener('pointerdown', () => { interrupted = true; }, { once: true });
-  treePanel.addEventListener('keydown', () => { interrupted = true; }, { once: true });
+// Visitors who ask for less motion get the finished twist straight away.
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) tree.sliders['range.stop'].set(120);
 
-  const frame = now => {
-    if (interrupted) return;
-    const t = Math.min(1, Math.max(0, (now - begin) / duration));
-    const eased = 1 - (1 - t) ** 3;
-    tree.setValue('range.stop', Math.round((from + (to - from) * eased) / 5) * 5);
-    if (t < 1) requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-}
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) playOpening();
+new SliderDemo({
+  container: document.querySelector('.tree-scroller'),
+  button: document.querySelector('.stage .demo-button'),
+  sliders: tree.sliders,
+  moves: [
+    ['range.stop', 120, 1500],
+    ['count.value', 5, 1200],
+    ['inset.inset', 0.85, 1300],
+    ['inset.inset', 0.35, 1500],
+    ['range.stop', -120, 2400],
+    ['cylinder.meridians', 3, 1200],
+    ['cylinder.meridians', 11, 1800],
+    ['cylinder.radiusTop', 1.4, 1400],
+    ['cylinder.radiusTop', 0.2, 1800],
+    ['inset.distance', 0.25, 1200],
+    ['inset.distance', 0, 1000],
+    ['cylinder.parallels', 5, 1500],
+    ['cylinder.height', 2.5, 1300],
+    ['cylinder.height', 5, 1300],
+    // back to where the page started
+    ['cylinder.parallels', 15, 1300],
+    ['cylinder.meridians', 8, 1000],
+    ['cylinder.radiusTop', 0.6, 1000],
+    ['inset.inset', 0.45, 1000],
+    ['count.value', 3, 1000],
+    ['range.stop', 0, 1500],
+  ],
+});
 
-startScriptDemo(document.querySelector('.script-demo'));
+const scriptDemo = document.querySelector('.script-demo');
+new SliderDemo({
+  container: scriptDemo.querySelector('.node'),
+  button: scriptDemo.querySelector('.demo-button'),
+  sliders: startScriptDemo(scriptDemo),
+  moves: [
+    ['petals', 14, 2200],
+    ['amp', 0.3, 1400],
+    ['petals', 5, 1800],
+    ['amp', 1.4, 1600],
+    ['radius', 1.2, 1600],
+    ['radius', 2.3, 1600],
+    ['petals', 8, 1000],
+    ['amp', 1, 1000],
+  ],
+});

@@ -16,8 +16,8 @@ const NODES = {
   range: {
     title: 'Number Range', x: 24, y: 142,
     inputs: {
-      start: { label: 'Start', slider: [-180, 180, 5, 0], socket: NUMBER },
-      stop: { label: 'Stop', slider: [-180, 180, 5, 120], socket: NUMBER },
+      start: { label: 'Start', slider: [-180, 180, 1, 0], socket: NUMBER },
+      stop: { label: 'Stop', slider: [-180, 180, 1, 0], socket: NUMBER },
       count: { label: 'Count', socket: NUMBER },
     },
     outputs: { range: ['Range', NUMBER] },
@@ -101,7 +101,7 @@ export class NodeTree {
     this.container = container;
     this.onResult = onResult;
     this.values = {};       // slider values, keyed "node.input"
-    this.fields = {};       // slider elements, keyed the same way
+    this.sliders = {};      // { element, get, set } per slider, keyed the same way
     this.sockets = {};      // socket elements, keyed "in:node.input" / "out:node.output"
 
     this.wireLayer = container.querySelector('.wires');
@@ -165,21 +165,23 @@ export class NodeTree {
     field.append(range, name, readout);
 
     const decimals = (String(step).split('.')[1] || '').length;
-    const show = value => {
+    const show = wanted => {
+      range.value = wanted;                // the browser snaps this to the slider's step
+      const value = Number(range.value);
+      if (value === this.values[key]) return false;
       this.values[key] = value;
-      range.value = value;
       readout.textContent = value.toFixed(decimals);
       field.style.setProperty('--fill', (value - min) / (max - min));
+      return true;
     };
-    range.addEventListener('input', () => { show(Number(range.value)); this.evaluate(); });
+    range.addEventListener('input', () => { show(range.value); this.evaluate(); });
     show(initial);
-    this.fields[key] = { show };
+    this.sliders[key] = {
+      element: field,
+      get: () => this.values[key],
+      set: value => { if (show(value)) this.evaluate(); },
+    };
     return field;
-  }
-
-  setValue(key, value) {
-    this.fields[key].show(value);
-    this.evaluate();
   }
 
   evaluate() {
