@@ -1,31 +1,326 @@
 Scripted Node Lite
 ==================
 
+.. contents:: On this page
+   :local:
+   :depth: 2
+
+
+Functionality
+-------------
+
+This node runs a Python script as a Sverchok node. The script declares its own sockets.
+Use it when there is no standard node for a task, to replace a group of nodes with a few
+lines of code, or to prototype a new standard node.
+
+This page has two parts. `Features`_ is a plain list, from basic to advanced. The
+`Walkthrough`_ after it explains the same features with worked examples.
+
+
+Features
+--------
+
+Basic
+~~~~~
+
+**Loading a script**
+
+- Choose a text from the drop-down on the node, and press the plug button beside it.
+- Or press Ctrl+Shift+Enter in the Text Editor.
+- The script is stored in the node. It is saved with the .blend file, and exported with the tree.
+
+**Templates**
+
+- More than a hundred scripts are included, in ``node_scripts/SNLite_templates``.
+- Load one from the **SNLite templates** menu on an empty node or in the side panel (N).
+- Search them by name with the magnifying glass.
+- In the side panel, **To Node** loads a template into the node. **To TextBlok** only makes a text.
+
+.. image:: ../../../docs/assets/nodes/script/snlite_empty_node.png
+  :target: ../../../docs/assets/nodes/script/snlite_empty_node.png
+  :width: 360px
+
+**Keyboard shortcuts** (in the Text Editor)
+
+- **Ctrl+Enter** reloads the node that uses this text.
+- **Ctrl+Shift+Enter** does the same, or adds a new node if no node uses the text.
+
+**Node controls**
+
+- **Animate Node**: update on every frame change. On by default.
+- **Interactive**: update when the scene changes. On by default.
+- **Update Node**: run the script again.
+- **Reload**: read the text again, then run it.
+- **Clear**: remove the script from the node.
+- **raise errors**: an error stops the tree at this node, colours the node red and shows the
+  message above it. When off, errors are only printed to the system console. On by default.
+
+**Directive**
+
+- The triple quoted text at the top of the script. It declares sockets and options, one per line.
+  It is also called the *header*.
+- It must be the first triple quoted text in the script.
+
+.. code-block:: python
+
+   """
+   in  radius  s  d=1.0  n=2
+   in  points  v
+   out verts   v
+   """
+   verts.append([(radius, 0, 0)])
+
+**Inputs**: ``in name type`` or ``in name type d=default n=nestedness``
+
+- The name becomes a variable in the script.
+- Default and nestedness are given together, in that order, or not at all.
+- Without them, the variable is ``None`` until the socket is connected.
+- Only the value after the ``=`` is read. ``d=1.0 n=2``, ``default=1.0 nested=2`` and ``.=1.0 .=2``
+  are the same.
+- No comment is allowed at the end of the line.
+
+**Outputs**: ``out name type``
+
+- The name becomes an empty list in the script. Fill it, or assign to it.
+- Whatever it holds when the script ends is sent to the socket.
+
+**Socket types**
+
++--------+--------------------------+--------+--------------------------+
+| Code   | Type                     | Code   | Type                     |
++========+==========================+========+==========================+
+| ``v``  | Vertices, vectors        | ``C``  | Curves                   |
++--------+--------------------------+--------+--------------------------+
+| ``s``  | Numbers, lists, edges,   | ``S``  | Surfaces                 |
+|        | faces                    |        |                          |
++--------+--------------------------+--------+--------------------------+
+| ``m``  | Matrices                 | ``So`` | Solids                   |
++--------+--------------------------+--------+--------------------------+
+| ``o``  | Blender objects          | ``SF`` | Scalar fields            |
++--------+--------------------------+--------+--------------------------+
+| ``c``  | Colors                   | ``VF`` | Vector fields            |
++--------+--------------------------+--------+--------------------------+
+| ``T``  | Text                     | ``D``  | Dictionaries             |
++--------+--------------------------+--------+--------------------------+
+| ``FP`` | File paths               |        |                          |
++--------+--------------------------+--------+--------------------------+
+
+**Defaults**
+
+- On an ``s`` socket, an integer (``d=12``) gives an integer slider, and a float (``d=1.0``) gives a float slider.
+- Tuples and lists are accepted, without a slider: ``d=(0,0,1)``.
+- No spaces inside the value. ``d=(0, 0, 1)`` breaks the line.
+
+**Nestedness**
+
++---------+--------------------------------------+-------------------------------------+
+| Setting | Same as                              | Use                                 |
++=========+======================================+=====================================+
+| ``n=2`` | ``socket.sv_get()[0][0]``            | a single value                      |
++---------+--------------------------------------+-------------------------------------+
+| ``n=1`` | ``socket.sv_get()[0]``               | the first object only               |
++---------+--------------------------------------+-------------------------------------+
+| ``n=0`` | ``socket.sv_get()``                  | all objects                         |
++---------+--------------------------------------+-------------------------------------+
+
+- Left out, it works like ``n=0``.
+- It applies to connected data. An unconnected input gives the default as written, or the
+  number on the slider.
+
+
+Intermediate
+~~~~~~~~~~~~
+
+**Names available without an import**
+
++------------------------------------------------+------------------------------------------------------------+
+| Name                                           | What it is                                                 |
++================================================+============================================================+
+| ``self``                                       | The node                                                   |
++------------------------------------------------+------------------------------------------------------------+
+| ``np``, ``bpy``                                | NumPy and Blender's Python API                             |
++------------------------------------------------+------------------------------------------------------------+
+| ``vectorize(list_of_inputs)``                  | Makes inputs equally long, by repeating the last value     |
++------------------------------------------------+------------------------------------------------------------+
+| ``bmesh_from_pydata(verts, edges, faces)``     | Makes a bmesh. Add ``normal_update=True`` for normals      |
++------------------------------------------------+------------------------------------------------------------+
+| ``pydata_from_bmesh(bm)``                      | Returns verts, edges and faces                             |
++------------------------------------------------+------------------------------------------------------------+
+| ``get_user_dict()``, ``reset_user_dict()``     | This node's memory between updates                         |
++------------------------------------------------+------------------------------------------------------------+
+| ``ddir(thing, filter_str=None)``               | ``dir()`` without the double underscore names              |
++------------------------------------------------+------------------------------------------------------------+
+| ``cprint(message)``, ``console_print``         | Print to Blender's Python Console                          |
++------------------------------------------------+------------------------------------------------------------+
+
+**Required inputs**: ``>in name type``
+
+- The script does not run until every required input is connected and has data.
+- Takes no default or nestedness. The data arrives as with ``n=0``.
+- A comment is allowed at the end of the line.
+
+**Labelled inputs**: ``+in name type d=default n=nestedness name="Any label"``
+
+- Shows the label on the node. The variable keeps the short name.
+- Spaces are allowed in the label and in the default.
+
+.. code-block:: python
+
+   """
+   +in dir   v  d=(0, 0, 1)  n=2  name="Direction of travel"
+   +in dist  s  d=2.0        n=2  name="Distance"
+   out verts v
+   """
+   verts.append([(0, 0, 0), tuple(dist * axis for axis in dir)])
+
+**Parameter injection**: ``inject``
+
+- Adds a list called ``parameters``, holding all inputs in the order they are declared.
+- Usually combined with ``vectorize``.
+
+.. code-block:: python
+
+   """
+   in  x  s  d=1.0  n=1
+   in  y  s  d=2.0  n=1
+   out verts v
+   inject
+   """
+   for x, y in zip(*vectorize(parameters)):
+       verts.append([(x, y, 0)])
+
+**Enums**: ``enum = A B C`` and ``enum2 = D E``
+
+- The chosen options are in ``self.custom_enum`` and ``self.custom_enum_2``.
+- Options are separated by one space, and contain no spaces.
+- They are not drawn until you draw them in ``ui``.
+
+**Custom UI**: ``def ui(self, context, layout)``
+
+- Draws on the node, below the standard buttons. Accepts anything a Blender panel's ``layout`` does.
+
+.. code-block:: python
+
+   """
+   out verts v
+   enum = low high
+   enum2 = raw clean
+   """
+   def ui(self, context, layout):
+       layout.prop(self, 'custom_enum', expand=True)
+       layout.prop(self, 'custom_enum_2', expand=True)
+
+   verts.append([(0, 0, 1 if self.custom_enum == 'high' else 0)])
+
+
+Advanced
+~~~~~~~~
+
+**Buttons (operator callback)**
+
+- ``self.make_operator('name')`` registers a function of the script as a button action.
+- Draw it with ``node.scriptlite_custom_callback``, and set ``cb_name`` to the function's name.
+- The function has access to ``self`` and the names listed above, but not to the script's variables
+  or imports.
+- ``self.process_node(context)`` updates the node from inside the function.
+
+.. code-block:: python
+
+   """
+   in  verts v
+   out total s
+   """
+   def show_me(self, context):
+       print(self.inputs['verts'].sv_get(default=[]))
+
+   self.make_operator('show_me')
+
+   def ui(self, context, layout):
+       button = layout.operator('node.scriptlite_custom_callback', text='show me')
+       button.cb_name = 'show_me'
+
+   total.append([len(verts or [])])
+
+**Custom properties**
+
+- Values stored as ``self['name']`` are saved in the .blend file.
+- They can be drawn with ``layout.prop(self, '["name"]')``. See the ``custom_properties.py`` template.
+
+**One-time setup**: ``def setup()``
+
+- Runs once, when the script is loaded or reloaded.
+- Everything it defines is available to the script. No ``return`` is needed.
+- It reads input values once, and does not follow later changes.
+
+**Per node storage**
+
+- ``get_user_dict()`` returns a dictionary that is kept between updates and reloads.
+- ``reset_user_dict()`` empties it.
+- It is not saved with the file.
+
+**Includes**: ``include <text_name>``
+
+- Stores another text of the .blend with the node, for export as JSON or a gist.
+- It does not import that text. Use ``bpy.data.texts['text_name'].as_module()``.
+
+**Text picker**: ``fh`` or ``filehandler``
+
+- Shows a drop-down of Blender's texts on the node. The chosen name is in ``self.user_filename``.
+
+**Mute behaviour**: ``def sv_internal_links(self)``
+
+- Returns pairs of input and output sockets that are connected while the node is muted.
+- Without it, the first input goes to the first output, the second to the second, and so on.
+
+.. code-block:: python
+
+   """
+   in  verts   v
+   in  offset  s  d=1.0  n=2
+   out count   s
+   out moved   v
+   """
+   def sv_internal_links(self):
+       return [(self.inputs['verts'], self.outputs['moved'])]
+
+   for obj in verts or []:
+       count.append([len(obj)])
+       moved.append([(x, y, z + offset) for x, y, z in obj])
+
+**Numba**
+
+- ``from sverchok.utils.decorators_compilation import njit, numba_uncache``
+- Decorate with ``@njit()``. Without Numba installed, the function runs as normal Python.
+- Compiled functions are remembered by name. After an edit, call ``numba_uncache('function_name')``
+  or rename the function.
+- ``cache=True`` does not work in SNLite.
+
+**Custom curves, surfaces and fields**
+
+- A script can define a class based on ``SvCurve``, ``SvSurface``, ``SvScalarField`` or
+  ``SvVectorField``, and send an instance to an output of the matching type.
+- The base classes are in ``sverchok.utils.curve``, ``sverchok.utils.surface`` and
+  ``sverchok.utils.field``.
+
+**External libraries**
+
+- Any library installed in Blender's Python can be imported. The ``pip_install_example.py``
+  template installs one from inside Blender.
+
+
+Walkthrough
+-----------
+
 .. image:: ../../../docs/assets/nodes/script/snlite_reaction_diffusion.png
   :target: ../../../docs/assets/nodes/script/snlite_reaction_diffusion.png
 
-A Sverchok node takes something in, does something with it, and passes the result on.
-With Scripted Node Lite (SNLite for short), you write the middle part yourself, as a
-short Python script.
-
-If you can read a ``for`` loop and know what a list is, you know enough to start. You do
-not need to know how Blender add-ons work, or what a class is.
-
-Use it when no existing node does what you need, or when ten nodes could be five lines of
-Python. It began as a place for quick experiments, but it has been used for serious work
-since, and a script can use everything that Blender's Python can.
-
-This page starts with a circle of points and ends with the simulation pictured above.
-Each part builds on the one before it, so stop whenever you have what you need. For
-quick lookups, go to the `Reference`_ at the end.
-
-.. contents:: On this page
-   :local:
-   :depth: 1
+This part is for reading from start to end. It begins with a circle of points and ends with the
+simulation pictured above. If you can read a ``for`` loop and know what a list is, you know
+enough to start. You do not need to know what a class is.
 
 
 Why put a script in a node?
----------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Here is an ordinary Blender script. It places twelve points in a circle.
 
@@ -61,7 +356,7 @@ Only the middle of the script is really about circles. That is the part you keep
 
 
 Your first script
------------------
+~~~~~~~~~~~~~~~~~
 
 Compare this with the script above. The loop is exactly the same.
 
@@ -88,9 +383,9 @@ Two things changed:
 - **The end.** Instead of building a Blender object, you add the points to ``verts``, which
   goes *out* of the node. SNLite has already made ``verts`` for you, as an empty list.
 
-The lines between the triple quotes are called the *header* (or the *directive*, in
-Sverchok's code and older discussions). They are not Python. They are a list of what the
-node should have on its left and right side. Read the first one like this:
+The lines between the triple quotes are called the *directive*. They are not Python. They
+are a list of what the node should have on its left and right side. Read the first one like
+this:
 
 .. code-block:: text
 
@@ -99,8 +394,8 @@ node should have on its left and right side. Read the first one like this:
    "Give the node an input called count. It holds numbers (s), and
     starts at 12. I want a single number (n=2)."
 
-The letters are explained in `The header`_, and ``n`` has a section of its own. For now, use
-``n=2`` whenever you want one number.
+The other letters and options are listed under `Basic`_. For now, use ``n=2`` whenever you
+want one number. The section on `Nesting`_ explains why.
 
 **To run it:**
 
@@ -129,12 +424,12 @@ node is added with the script already loaded.
 
 
 Edit, reload, repeat
---------------------
+~~~~~~~~~~~~~~~~~~~~
 
 Change something in the script, then press **Ctrl+Enter** in the Text Editor. The node
 reads the script again and updates. That is the whole working cycle.
 
-Try it: add two lines to the header and two lines to the end, and the points become
+Try it: add two lines to the directive and two lines to the end, and the points become
 a polygon.
 
 .. code-block:: python
@@ -159,85 +454,9 @@ a polygon.
 
 Sockets that you kept keep their links and slider values.
 
-The node has these controls:
-
-- **Reload** reads the script again, the same as Ctrl+Enter.
-- **Clear** empties the node, so you can choose another script.
-- **raise errors** is on by default. An error in your script then stops the tree at
-  this node, turns the node red and shows the message above it. When it is off, the
-  error is only printed to the system console.
-- **Update Node** runs the script again without reading the text. The two small icons
-  beside it decide what else makes the node update: a frame change (**Animate Node**)
-  and a change in the scene (**Interactive**). Both are on by default.
-
-
-Start from a template
----------------------
-
-Sverchok ships with more than a hundred scripts to use, or take apart. An empty node offers
-two ways in: the **SNLite templates** menu, and the magnifying glass, which searches
-the templates by name.
-
-.. image:: ../../../docs/assets/nodes/script/snlite_empty_node.png
-  :target: ../../../docs/assets/nodes/script/snlite_empty_node.png
-
-The node's tab in the side panel (press **N**) has the same menu, with a choice of
-loading a template into the node (**To Node**) or only into the Text Editor
-(**To TextBlok**).
-
-The files are in ``node_scripts/SNLite_templates``. The ``templates`` folder holds
-small starting points for single features, and ``demo`` holds complete examples.
-
-
-The header
-----------
-
-Each line of the header describes one socket:
-
-.. code-block:: text
-
-   in   radius   s   d=1.0   n=2
-   |    |        |   |       |
-   |    |        |   |       how much nesting to remove (next section)
-   |    |        |   default value
-   |    |        type of data
-   |    name of the socket, and of the variable
-   direction: in or out
-
-**Direction and name.** The name becomes a variable, so it must be a valid Python name.
-
-**Type.** The common ones are ``v`` for vertices, ``s`` for numbers and lists (which
-includes edges and faces), ``m`` for matrices and ``o`` for Blender objects. There are
-also types for curves, surfaces, fields and solids. See the `Socket types`_ table.
-
-**Default** is the value used while nothing is connected. On an ``s`` socket, a whole number such
-as ``d=12`` gives an integer slider, and ``d=1.0`` gives a float slider. Tuples and
-lists such as ``d=(0,0,1)`` work too, but have no slider.
-
-**Default and nesting come as a pair.** Give both or neither. Without them, the
-variable is ``None`` until something is connected:
-
-.. code-block:: text
-
-   in   verts    v
-   out  edges    s
-
-Outputs only have a direction, a name and a type.
-
-Two rules catch everybody at least once:
-
-- **No spaces inside a value.** Write ``d=(0,0,1)``, not ``d=(0, 0, 1)``.
-- **No comments at the end of an in or out line.** A comment on its own line is fine.
-
-.. note::
-
-   In older scripts you will see ``default=1.0 nested=2`` or ``.=1.0 .=2``. All of these
-   mean the same thing. Only the value after the ``=`` is read, and the order: default
-   first, then nesting.
-
 
 Nesting
--------
+~~~~~~~
 
 This is the part to read slowly. It is easier to use than to explain.
 
@@ -280,7 +499,7 @@ If you are not sure what is on a wire, connect a **Stethoscope** node to it.
 
 
 From one object to many
------------------------
+~~~~~~~~~~~~~~~~~~~~~~~
 
 A Sverchok node is expected to make five circles when it is sent five radii. In
 a script, that is a loop. The ``vectorize`` function prepares the inputs for it: it
@@ -315,13 +534,13 @@ all are equally long.
 ``n=1`` lets a whole list of numbers through. The sliders still work, because
 ``vectorize`` accepts single numbers as well.
 
-If you add the word ``inject`` to the header, on a line of its own, SNLite also makes a
+If you add the word ``inject`` to the directive, on a line of its own, SNLite also makes a
 list called ``parameters`` that holds all the inputs in order. The loop can then be
 written as ``for settings in zip(*vectorize(parameters)):``.
 
 
 When something goes wrong
--------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - **Read the message.** It appears above the node. The system console has the full
   story, including the line number.
@@ -339,8 +558,8 @@ When something goes wrong
 | ``'NoneType' object is not iterable``         | An input without a default is not connected yet. Connect it,  |
 |                                               | give it a default, or declare it with ``>in``.                |
 +-----------------------------------------------+---------------------------------------------------------------+
-| The node has no sockets                       | A mistake in the header. Look for a space inside a default,   |
-|                                               | or a default without nesting.                                 |
+| The node has no sockets                       | A mistake in the directive. Look for a space inside a         |
+|                                               | default, or a default without nesting.                        |
 +-----------------------------------------------+---------------------------------------------------------------+
 | ``not enough values to unpack`` on reload     | There is a comment at the end of an ``in`` or ``out`` line.   |
 +-----------------------------------------------+---------------------------------------------------------------+
@@ -354,14 +573,10 @@ input straight away, and the node recovers as soon as the input makes sense.
 
 
 NumPy
------
+~~~~~
 
-These names are ready to use without an import: ``np``, ``bpy``,
-``vectorize``, ``ddir``, ``cprint``, ``bmesh_from_pydata``, ``pydata_from_bmesh`` and a few
-more that are introduced later. All of them are listed under `Names you get for free`_.
-
-NumPy is the first to reach for. It replaces loops over points with arithmetic on
-whole arrays. Here is a 3D Lissajous curve of a thousand points:
+NumPy is available as ``np`` without an import. It replaces loops over points with
+arithmetic on whole arrays. Here is a 3D Lissajous curve of a thousand points:
 
 .. code-block:: python
 
@@ -388,7 +603,7 @@ plain Python data, which works everywhere.
 
 
 Working on incoming meshes
---------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Blender's ``bmesh`` module does the heavy lifting on existing geometry: extrude, bevel,
 inset, subdivide, dissolve. Two helpers convert Sverchok data to a bmesh and back.
@@ -426,13 +641,13 @@ lines take no default or nesting, and the data arrives as it would with ``n=0``.
 
 
 Buttons and menus
------------------
+~~~~~~~~~~~~~~~~~
 
 Write a function called ``ui`` and SNLite draws it on the node. It works like the
 ``draw`` function of any Blender panel, so anything you can do with ``layout`` there,
 you can do here.
 
-For a choice between options, put an ``enum`` line in the header. Separate the options
+For a choice between options, put an ``enum`` line in the directive. Separate the options
 with a single space. The chosen option is in ``self.custom_enum``, and ``self`` is
 the node.
 
@@ -467,7 +682,7 @@ the node.
 .. image:: ../../../docs/assets/nodes/script/snlite_enum.png
   :target: ../../../docs/assets/nodes/script/snlite_enum.png
 
-There is room for a second menu: ``enum2 =`` in the header, and ``self.custom_enum_2``
+There is room for a second menu: ``enum2 =`` in the directive, and ``self.custom_enum_2``
 in the script.
 
 **Your own button** takes three steps: write a function, register it with
@@ -501,7 +716,7 @@ you press it:
 Three things to know:
 
 - The button's function runs on its own, outside your script. It can use ``self`` and
-  the `Names you get for free`_, but not your variables or imports. Import what it needs
+  the names listed under `Intermediate`_, but not your variables or imports. Import what it needs
   inside the function.
 - ``self.process_node(context)`` updates this node and everything after it.
 - Values stored on the node, such as ``self['seed']``, are saved in the .blend file. They can be
@@ -509,7 +724,7 @@ Three things to know:
 
 
 Remembering things
-------------------
+~~~~~~~~~~~~~~~~~~
 
 A script runs from top to bottom each time the node updates, and forgets everything in
 between. Two features let you keep data.
@@ -563,7 +778,7 @@ to disk.
 
 
 More than one file
-------------------
+~~~~~~~~~~~~~~~~~~
 
 When a script grows, move its functions to a second text in the same .blend and
 load that as a module:
@@ -588,7 +803,7 @@ tree even if the original text is gone.
 
 
 Speed: Numba
-------------
+~~~~~~~~~~~~
 
 NumPy is fast when all elements can be handled at once. Sometimes they cannot, because each
 step needs the result of the one before it. Numba compiles that kind of loop to machine code.
@@ -637,7 +852,7 @@ Sverchok's ``njit`` leaves the function as it is, so the script still works, onl
 
 
 Fields, curves and surfaces
----------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Outputs are not limited to meshes. Sverchok's curves, surfaces and fields are Python
 objects, so a script can define a new kind and pass it on, and every node that takes a field
@@ -691,7 +906,7 @@ arrays of points. The base classes for the other types are in ``sverchok.utils.c
 
 
 All of it together
-------------------
+~~~~~~~~~~~~~~~~~~
 
 This last script uses most of this page: an enum, a button, memory between updates,
 NumPy, Numba and a colour output. It simulates two chemicals that spread and react on a
@@ -778,106 +993,6 @@ its options **Color per point** and **Polys Vertex Color**. Press play, and watc
 
 The whole script is about 70 lines. From here you can change the rules, send in a mask
 from another node, or pass the result to any of Sverchok's other nodes.
-
-
-Reference
----------
-
-Header lines
-~~~~~~~~~~~~
-
-The header must come before any other triple quoted text in the script.
-
-+-------------------------------------------+-----------------------------------------------------------------+
-| Line                                      | Meaning                                                         |
-+===========================================+=================================================================+
-| ``in name type``                          | Input. The variable is ``None`` until it is connected.          |
-+-------------------------------------------+-----------------------------------------------------------------+
-| ``in name type d=1.0 n=2``                | Input with a default value and nesting.                         |
-+-------------------------------------------+-----------------------------------------------------------------+
-| ``+in name type d=1.0 n=2 name="Label"``  | The same, with a label on the node that may contain spaces.     |
-|                                           | Spaces are also allowed inside the default.                     |
-+-------------------------------------------+-----------------------------------------------------------------+
-| ``>in name type``                         | Required input. Nothing runs until it has data. A comment is    |
-|                                           | allowed at the end of this line.                                |
-+-------------------------------------------+-----------------------------------------------------------------+
-| ``out name type``                         | Output.                                                         |
-+-------------------------------------------+-----------------------------------------------------------------+
-| ``enum = One Two Three``                  | Options for ``self.custom_enum``.                               |
-+-------------------------------------------+-----------------------------------------------------------------+
-| ``enum2 = One Two``                       | Options for ``self.custom_enum_2``.                             |
-+-------------------------------------------+-----------------------------------------------------------------+
-| ``inject``                                | Makes ``parameters``, a list of all inputs in order.            |
-+-------------------------------------------+-----------------------------------------------------------------+
-| ``include <text_name>``                   | Exports another text along with the node.                       |
-+-------------------------------------------+-----------------------------------------------------------------+
-| ``fh`` or ``filehandler``                 | Shows a text picker on the node. The name of the chosen text is |
-|                                           | in ``self.user_filename``.                                      |
-+-------------------------------------------+-----------------------------------------------------------------+
-
-Socket types
-~~~~~~~~~~~~
-
-+--------+--------------------------+--------+--------------------------+
-| Code   | Type                     | Code   | Type                     |
-+========+==========================+========+==========================+
-| ``v``  | Vertices, vectors        | ``C``  | Curves                   |
-+--------+--------------------------+--------+--------------------------+
-| ``s``  | Numbers, lists, edges,   | ``S``  | Surfaces                 |
-|        | faces                    |        |                          |
-+--------+--------------------------+--------+--------------------------+
-| ``m``  | Matrices                 | ``So`` | Solids                   |
-+--------+--------------------------+--------+--------------------------+
-| ``o``  | Blender objects          | ``SF`` | Scalar fields            |
-+--------+--------------------------+--------+--------------------------+
-| ``c``  | Colors                   | ``VF`` | Vector fields            |
-+--------+--------------------------+--------+--------------------------+
-| ``T``  | Text                     | ``D``  | Dictionaries             |
-+--------+--------------------------+--------+--------------------------+
-| ``FP`` | File paths               |        |                          |
-+--------+--------------------------+--------+--------------------------+
-
-Functions with a special name
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-These are read when the script is loaded or reloaded.
-
-- ``setup()`` runs once. The names it defines are available to the script.
-- ``ui(self, context, layout)`` draws on the node.
-- ``sv_internal_links(self)`` returns pairs of input and output sockets. They
-  decide what passes straight through when the node is muted. Without it, the first input
-  goes to the first output, the second to the second, and so on.
-
-Names you get for free
-~~~~~~~~~~~~~~~~~~~~~~
-
-+------------------------------------------------+------------------------------------------------------------+
-| Name                                           | What it is                                                 |
-+================================================+============================================================+
-| ``self``                                       | The node                                                   |
-+------------------------------------------------+------------------------------------------------------------+
-| ``np``, ``bpy``                                | NumPy and Blender's Python API                             |
-+------------------------------------------------+------------------------------------------------------------+
-| ``vectorize(list_of_inputs)``                  | Makes inputs equally long, by repeating the last value     |
-+------------------------------------------------+------------------------------------------------------------+
-| ``bmesh_from_pydata(verts, edges, faces)``     | Makes a bmesh. Add ``normal_update=True`` for normals      |
-+------------------------------------------------+------------------------------------------------------------+
-| ``pydata_from_bmesh(bm)``                      | Returns verts, edges and faces                             |
-+------------------------------------------------+------------------------------------------------------------+
-| ``get_user_dict()``, ``reset_user_dict()``     | This node's memory between updates                         |
-+------------------------------------------------+------------------------------------------------------------+
-| ``ddir(thing, filter_str=None)``               | A tidier ``dir()``                                         |
-+------------------------------------------------+------------------------------------------------------------+
-| ``cprint(message)``, ``console_print``         | Print to Blender's Python Console                          |
-+------------------------------------------------+------------------------------------------------------------+
-
-Keyboard shortcuts
-~~~~~~~~~~~~~~~~~~
-
-Both work in the Text Editor.
-
-- **Ctrl+Enter** reloads the node that uses this script.
-- **Ctrl+Shift+Enter** does the same, or adds a new node if no node uses the script yet.
 
 
 Further reading
