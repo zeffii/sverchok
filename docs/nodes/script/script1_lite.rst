@@ -4,15 +4,16 @@ Scripted Node Lite
 .. image:: ../../../docs/assets/nodes/script/snlite_reaction_diffusion.png
   :target: ../../../docs/assets/nodes/script/snlite_reaction_diffusion.png
 
-Scripted Node Lite (SNLite) turns a Python script into a Sverchok node. You name
-the sockets in a few lines at the top of the script, and write ordinary Python
-below them. There are no classes to define and nothing to register.
+A Sverchok node takes something in, does something with it, and passes the result on.
+With Scripted Node Lite (SNLite for short), you write the middle part yourself, as a
+short Python script.
 
-Use it when no existing node does what you need, when ten nodes could be five lines
-of Python, or to prototype an idea that may become a standard node later. It began as
-a place for quick experiments, but it has been used for serious work since. A script
-can use everything Blender's Python can: ``bpy``, ``bmesh``, ``mathutils``, NumPy, the
-whole of Sverchok, and any library you install.
+If you can read a ``for`` loop and know what a list is, you know enough to start. You do
+not need to know how Blender add-ons work, or what a class is.
+
+Use it when no existing node does what you need, or when ten nodes could be five lines of
+Python. It began as a place for quick experiments, but it has been used for serious work
+since, and a script can use everything that Blender's Python can.
 
 This page starts with a circle of points and ends with the simulation pictured above.
 Each part builds on the one before it, so stop whenever you have what you need. For
@@ -23,40 +24,108 @@ quick lookups, go to the `Reference`_ at the end.
    :depth: 1
 
 
+Why put a script in a node?
+---------------------------
+
+Here is an ordinary Blender script. It places twelve points in a circle.
+
+.. code-block:: python
+
+   import bpy
+   from math import sin, cos, pi
+
+   count = 12
+   radius = 1.0
+
+   points = []
+   for i in range(count):
+       angle = 2 * pi * i / count
+       points.append((radius * cos(angle), radius * sin(angle), 0))
+
+   mesh = bpy.data.meshes.new('circle')
+   mesh.from_pydata(points, [], [])
+   circle = bpy.data.objects.new('circle', mesh)
+   bpy.context.collection.objects.link(circle)
+
+It works, but it works once. To try another radius you edit the number, run the script again, and
+delete the old circle. To do something with the points, you have to keep writing.
+
+Inside a node, the same script behaves differently:
+
+- ``count`` and ``radius`` become sliders. Move one, and the script runs again by itself.
+- Another node can supply those numbers instead of you.
+- The points go to the next node, so you don't need code to display them, move them or turn
+  them into something else.
+
+Only the middle of the script is really about circles. That is the part you keep.
+
+
 Your first script
 -----------------
 
-1. In a Text Editor, make a new text, name it ``circle.py`` and paste this in:
+Compare this with the script above. The loop is exactly the same.
 
-   .. code-block:: python
+.. code-block:: python
 
-      """
-      in  count   s  d=12   n=2
-      in  radius  s  d=1.0  n=2
-      out verts   v
-      """
-      from math import sin, cos, pi
+   """
+   in  count   s  d=12   n=2
+   in  radius  s  d=1.0  n=2
+   out verts   v
+   """
+   from math import sin, cos, pi
 
-      points = []
-      for i in range(count):
-          angle = 2 * pi * i / count
-          points.append((radius * cos(angle), radius * sin(angle), 0))
+   points = []
+   for i in range(count):
+       angle = 2 * pi * i / count
+       points.append((radius * cos(angle), radius * sin(angle), 0))
 
-      verts.append(points)
+   verts.append(points)
 
-2. With the mouse over the Text Editor, press **Ctrl+Shift+Enter**. A Scripted Node
-   Lite node appears in your Sverchok node tree, with the script already loaded.
-3. Connect ``verts`` to a **Viewer Draw** node.
+Two things changed:
+
+- **The start.** Instead of ``count = 12``, a line at the top says that ``count`` comes *in* from
+  the node, and is 12 until you change it. You then use ``count`` like any other variable.
+- **The end.** Instead of building a Blender object, you add the points to ``verts``, which
+  goes *out* of the node. SNLite has already made ``verts`` for you, as an empty list.
+
+The lines between the triple quotes are called the *header* (or the *directive*, in
+Sverchok's code and older discussions). They are not Python. They are a list of what the
+node should have on its left and right side. Read the first one like this:
+
+.. code-block:: text
+
+   in  count  s  d=12  n=2
+
+   "Give the node an input called count. It holds numbers (s), and
+    starts at 12. I want a single number (n=2)."
+
+The letters are explained in `The header`_, and ``n`` has a section of its own. For now, use
+``n=2`` whenever you want one number.
+
+**To run it:**
+
+1. Open a Sverchok node editor and make a new node tree, if you don't have one yet.
+2. In a Text Editor, make a new text, name it ``circle.py`` and paste the script in.
+3. In the node editor, add **Script > Scripted Node Lite**.
+4. On the node, choose ``circle.py`` from the drop-down and press the plug button beside it. The
+   sliders and the output appear.
+5. Add a **Viewer Draw** node and connect ``verts`` to its first input.
 
 .. image:: ../../../docs/assets/nodes/script/snlite_first_script.png
   :target: ../../../docs/assets/nodes/script/snlite_first_script.png
 
-The part between the triple quotes is called the *header*, or the *directive* in
-Sverchok's code and older discussions. It gave the node two sliders and an output. Below it, ``count`` and ``radius`` are ordinary variables
-holding the slider values, and ``verts`` is an empty list waiting to be filled.
+Drag ``count`` and ``radius``. That is a working node, and you wrote it.
 
-You can also add the node yourself, from **Script > Scripted Node Lite** in the Add
-menu. Pick the text in its drop-down and press the plug button beside it.
+Next time you can skip steps 3 and 4. Press **Ctrl+Shift+Enter** in the Text Editor, and the
+node is added with the script already loaded.
+
+.. note::
+
+   **If you have looked at how Sverchok's own nodes are made:** each of them is a Python class. It
+   declares its sockets and properties, says how to draw itself, fetches and nests its data, and is
+   registered with Blender and listed in a menu. After a change, you usually restart Blender.
+   SNLite is one such node, written once, that does all of this for you and leaves an
+   empty space for your script.
 
 
 Edit, reload, repeat
@@ -65,7 +134,7 @@ Edit, reload, repeat
 Change something in the script, then press **Ctrl+Enter** in the Text Editor. The node
 reads the script again and updates. That is the whole working cycle.
 
-Try it: add two lines to the header and one line to the end, and the points become
+Try it: add two lines to the header and two lines to the end, and the points become
 a polygon.
 
 .. code-block:: python
