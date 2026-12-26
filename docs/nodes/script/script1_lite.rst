@@ -51,8 +51,8 @@ Your first script
 .. image:: ../../../docs/assets/nodes/script/snlite_first_script.png
   :target: ../../../docs/assets/nodes/script/snlite_first_script.png
 
-The part between the triple quotes is called the *header*. It gave the node two
-sliders and an output. Below it, ``count`` and ``radius`` are ordinary variables
+The part between the triple quotes is called the *header*, or the *directive* in
+Sverchok's code and older discussions. It gave the node two sliders and an output. Below it, ``count`` and ``radius`` are ordinary variables
 holding the slider values, and ``verts`` is an empty list waiting to be filled.
 
 You can also add the node yourself, from **Script > Scripted Node Lite** in the Add
